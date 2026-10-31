@@ -290,7 +290,7 @@ def test_validate_nodes_ignore_node_properties(ignored):
         )
         assert len(errors) == 1
         for prop in ignored:
-            assert f"'{prop}' is a required property" in errors[0].message
+            assert f"'{prop}' is a required property" in str(errors[0])
 
         errors = test_module.validate_nodes_schema(
             str(nodes_file),
@@ -316,8 +316,8 @@ def test_validate_nodes_ignore_node_properties_still_reports_others():
             ignore_node_properties=["model_template"],
         )
         assert len(errors) == 1
-        assert "'model_template' is a required property" not in errors[0].message
-        assert "'morphology' is a required property" in errors[0].message
+        assert "'model_template' is a required property" not in str(errors[0])
+        assert "'morphology' is a required property" in str(errors[0])
 
 
 @pytest.mark.parametrize(
@@ -678,7 +678,7 @@ def test_validate_nodes_nest_point_missing_required(tmp_path, missing):
         del h5f[f"nodes/exc/0/{missing}"]
     errors = test_module.validate_nodes_schema(str(nodes_file), "nest_point", False)
     assert len(errors) == 1
-    assert f"'{missing}' is a required property" in errors[0].message
+    assert f"'{missing}' is a required property" in str(errors[0])
 
 
 def test_validate_nodes_brian2_point_dynamics_params_without_currents_ok(tmp_path):
@@ -724,4 +724,4 @@ def test_validate_edges_nest_chemical_missing_model_template(tmp_path):
         str(edges_file), "nest_chemical", False, False, ignore_edge_properties=()
     )
     assert len(errors) == 1
-    assert "'model_template' is a required property" in errors[0].message
+    assert "'model_template' is a required property" in str(errors[0])

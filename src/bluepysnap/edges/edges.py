@@ -25,15 +25,17 @@ import pandas as pd
 
 from bluepysnap._doctools import AbstractDocSubstitutionMeta
 from bluepysnap.circuit_ids import CircuitEdgeIds, CircuitNodeIds
-from bluepysnap.edges.edge_population import (
+from bluepysnap.edges.edge_population import EdgePopulation
+from bluepysnap.exceptions import BluepySnapError
+from bluepysnap.network import NetworkObject
+from bluepysnap.typing import (
     Connection,
     ConnectionWithCount,
     ConnectionWithEdgeIds,
-    EdgePopulation,
+    EdgeGroup,
+    NodeGroup,
+    PropertyList,
 )
-from bluepysnap.exceptions import BluepySnapError
-from bluepysnap.network import NetworkObject
-from bluepysnap.typing import EdgeGroup, NodeGroup, PropertyList
 
 if TYPE_CHECKING:
     from bluepysnap.circuit import Circuit

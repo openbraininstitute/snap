@@ -678,6 +678,16 @@ def test_validate_nodes_nest_point_missing_required(tmp_path, missing):
     assert f"'{missing}' is a required property" in errors[0].message
 
 
+def test_validate_nodes_brian2_point_dynamics_params_without_currents_ok(tmp_path):
+    nodes_file = tmp_path / "nodes.h5"
+    _write_nest_nodes(nodes_file, model_type="brian2_point")
+    with h5py.File(nodes_file, "r+") as h5f:
+        h5f["nodes/exc/0"].create_dataset(
+            "synapse_class", data=np.array(["EXC", "EXC"], dtype=object), dtype=h5py.string_dtype()
+        )
+    assert test_module.validate_nodes_schema(str(nodes_file), "brian2_point", False) == []
+
+
 def _write_nest_edges(path, model_template=True):
     with h5py.File(path, "w") as h5f:
         pop = h5f.create_group("edges/exc__exc")

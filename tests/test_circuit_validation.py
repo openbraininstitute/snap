@@ -631,6 +631,145 @@ def test_no_template_library_files():
         }
 
 
+def _make_point_population(circuit_copy_path, config_copy_path, model_type, model_template):
+    """Make 'default' a point neuron population, with its template in 'point_neuron_models'."""
+    with edit_config(config_copy_path) as config:
+        # a relative path without "./" must resolve against the config's directory
+        config["networks"]["nodes"][0]["populations"]["default"] = {
+            "type": model_type,
+            "point_neuron_models_dir": "point_neuron_models",
+        }
+
+    nodes_file = circuit_copy_path / "nodes.h5"
+    with h5py.File(nodes_file, "r+") as h5f:
+        h5f["nodes/default/0/model_type"][:] = model_type
+        h5f["nodes/default/0/model_template"][:] = model_template
+
+    name = model_template.split(":", 1)[-1]
+    (circuit_copy_path / "point_neuron_models" / f"{name}.json").write_text("{}")
+    return nodes_file
+
+
+@pytest.mark.parametrize(
+    ("model_type", "model_template"),
+    (("nest_point", "iaf_psc_alpha"), ("brian2_point", "json:adex")),
+)
+def test_ok_point_neuron_template_files(model_type, model_template):
+    with copy_test_data() as (circuit_copy_path, config_copy_path):
+        _make_point_population(circuit_copy_path, config_copy_path, model_type, model_template)
+        errors = validate_without_schema(str(config_copy_path))
+        assert errors == set()
+
+
+@pytest.mark.parametrize(
+    ("model_type", "model_template", "filename"),
+    (
+        ("nest_point", "iaf_psc_alpha", "iaf_psc_alpha.json"),
+        ("brian2_point", "json:adex", "adex.json"),
+    ),
+)
+def test_no_point_neuron_template_files(model_type, model_template, filename):
+    with copy_test_data() as (circuit_copy_path, config_copy_path):
+        nodes_file = _make_point_population(
+            circuit_copy_path, config_copy_path, model_type, model_template
+        )
+        (circuit_copy_path / "point_neuron_models" / filename).unlink()
+        errors = validate_without_schema(str(config_copy_path))
+        assert errors == {
+            BluepySnapValidationError.warning(
+                f"missing at least 1 files in group model_template: default/0[{nodes_file}]:\n\t{filename}\n",
+            )
+        }
+
+
+def test_no_point_neuron_models_dir():
+    with copy_test_data() as (circuit_copy_path, config_copy_path):
+        _make_point_population(circuit_copy_path, config_copy_path, "nest_point", "iaf_psc_alpha")
+        with edit_config(config_copy_path) as config:
+            del config["networks"]["nodes"][0]["populations"]["default"]["point_neuron_models_dir"]
+        errors = validate_without_schema(str(config_copy_path))
+        assert errors == {
+            BluepySnapValidationError.fatal(
+                "'point_neuron_models_dir' not defined for population 'default'",
+            )
+        }
+
+
+def test_point_neuron_models_dir_in_components():
+    """'point_neuron_models_dir' may be set once under 'components'."""
+    with copy_test_data() as (circuit_copy_path, config_copy_path):
+        _make_point_population(circuit_copy_path, config_copy_path, "nest_point", "iaf_psc_alpha")
+        with edit_config(config_copy_path) as config:
+            population = config["networks"]["nodes"][0]["populations"]["default"]
+            config["components"]["point_neuron_models_dir"] = population.pop(
+                "point_neuron_models_dir"
+            )
+        errors = validate_without_schema(str(config_copy_path))
+        assert errors == set()
+
+
+def test_invalid_point_neuron_models_dir():
+    with copy_test_data() as (circuit_copy_path, config_copy_path):
+        nodes_file = _make_point_population(
+            circuit_copy_path, config_copy_path, "nest_point", "iaf_psc_alpha"
+        )
+        with edit_config(config_copy_path) as config:
+            config["networks"]["nodes"][0]["populations"]["default"]["point_neuron_models_dir"] = (
+                "nonexistent_dir"
+            )
+        errors = validate_without_schema(str(config_copy_path))
+        models_dir = circuit_copy_path / "nonexistent_dir"
+        assert errors == {
+            BluepySnapValidationError.fatal(
+                f'Invalid components "point_neuron_models_dir": {models_dir}',
+            ),
+            BluepySnapValidationError.warning(
+                f"missing at least 1 files in group model_template: default/0[{nodes_file}]:\n\tiaf_psc_alpha.json\n",
+            ),
+        }
+
+
+def test_ignore_node_properties_point_neuron_models_dir_not_checked():
+    """Ignoring 'model_template' skips the directory and template checks, not the declaration."""
+    with copy_test_data() as (circuit_copy_path, config_copy_path):
+        _make_point_population(circuit_copy_path, config_copy_path, "nest_point", "iaf_psc_alpha")
+        with edit_config(config_copy_path) as config:
+            config["networks"]["nodes"][0]["populations"]["default"]["point_neuron_models_dir"] = (
+                "nonexistent_dir"
+            )
+        with (
+            patch("bluepysnap.schemas.validate_nodes_schema", Mock(return_value=[])),
+            patch("bluepysnap.schemas.validate_edges_schema", Mock(return_value=[])),
+            patch("bluepysnap.schemas.validate_circuit_schema", Mock(return_value=[])),
+        ):
+            errors = test_module.validate(
+                str(config_copy_path),
+                skip_slow=False,
+                print_errors=False,
+                ignore_node_properties=("model_template",),
+            )
+        assert errors == set()
+
+
+def test_library_without_dataset():
+    """An '@library' entry without its dataset is a fatal error, not a crash."""
+    with copy_test_data() as (circuit_copy_path, config_copy_path):
+        nodes_file = circuit_copy_path / "nodes.h5"
+        with h5py.File(nodes_file, "r+") as h5f:
+            grp = h5f["nodes/default/0"]
+            grp.create_dataset(
+                "@library/model_template", data=["hoc:small_bio-A"], dtype=h5py.string_dtype()
+            )
+            del grp["model_template"]
+        errors = validate_without_schema(str(config_copy_path))
+        assert errors == {
+            BluepySnapValidationError.fatal(
+                f"'/nodes/default/0/@library/model_template' has no 'model_template' dataset "
+                f"in {nodes_file}",
+            )
+        }
+
+
 @pytest.mark.parametrize(
     "to_remove",
     (

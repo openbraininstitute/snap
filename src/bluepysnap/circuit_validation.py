@@ -20,6 +20,8 @@ from bluepysnap.utils import load_json, print_validation_errors
 
 L = logging.getLogger("brainbuilder")
 MAX_MISSING_FILES_DISPLAY = 10
+# Node population types whose model templates are JSON files in 'point_neuron_models_dir'
+POINT_NEURON_TYPES = {"nest_point", "brian2_point"}
 
 
 @contextmanager
@@ -132,6 +134,35 @@ def _get_model_template_file(model_template):
     return parts[1] + "." + parts[0]
 
 
+def _get_point_model_template_file(model_template):
+    """Resolves 'model_template' of a point neuron nodes group to a proper filename.
+
+    NEST names the template (``iaf_psc_alpha``) and Brian2 prefixes it (``json:adex``); both are
+    a JSON file in 'point_neuron_models_dir'.
+    """
+    return model_template.split(":", 1)[-1] + ".json"
+
+
+def _check_library(group):
+    """Checks that every '@library' entry of a nodes group has its dataset.
+
+    Args:
+        group (h5py.Group): nodes group in nodes .h5 file
+
+    Returns:
+        list: List of errors, empty if no errors
+    """
+    if "@library" not in group:
+        return []
+    return [
+        BluepySnapValidationError.fatal(
+            f"'{group.name}/@library/{k}' has no '{k}' dataset in {group.file.filename}"
+        )
+        for k, v in group["@library"].items()
+        if isinstance(v, h5py.Dataset) and k not in group
+    ]
+
+
 def _nodes_group_to_dataframe(group, population):
     """Transforms hdf5 population group to pandas DataFrame.
 
@@ -163,7 +194,8 @@ def _nodes_group_to_dataframe(group, population):
 
     if "@library" in group:
         for k, v in group["@library"].items():
-            if isinstance(v, h5py.Dataset):
+            # an entry without its dataset is reported by _check_library
+            if isinstance(v, h5py.Dataset) and k in df:
                 df[k] = pd.Categorical.from_codes(df[k], categories=v.asstr()[:])
 
     return df
@@ -276,6 +308,46 @@ def _check_bio_nodes_group(group_df, group, population, population_name, ignore_
     return errors
 
 
+def _check_point_nodes_group(group_df, group, population, population_name, ignore_node_properties):
+    """Checks point neuron (NEST, Brian2) nodes group for errors.
+
+    Args:
+        group_df (pd.DataFrame): nodes group as a dataframe
+        group (h5py.Group): nodes group in nodes .h5 file
+        population (dict): a merged dictionary (current population and 'components' in config)
+        population_name (str): name of the population
+        ignore_node_properties(Iterable[str]): Node properties to ignore when validating. Ignoring
+            'model_template' also skips the 'point_neuron_models_dir' existence check.
+
+    Returns:
+        list: List of errors, empty if no errors
+    """
+    L.debug("Check point neuron nodes group")
+
+    if "point_neuron_models_dir" not in population:
+        return [
+            BluepySnapValidationError.fatal(
+                f"'point_neuron_models_dir' not defined for population '{population_name}'"
+            )
+        ]
+
+    errors = []
+    # The directory must be declared, but its existence is only checked for model templates.
+    if "model_template" not in ignore_node_properties:
+        errors += _check_components_dir("point_neuron_models_dir", population)
+
+        models_path = Path(population["point_neuron_models_dir"])
+        L.debug("Checking point neuron model files: %s", models_path)
+        errors += _check_files(
+            f"model_template: {_get_group_name(group, parents=1)}[{group.file.filename}]",
+            (
+                models_path / _get_point_model_template_file(m)
+                for m in group_df.get("model_template", pd.Series(dtype="object")).unique()
+            ),
+        )
+    return errors
+
+
 def _check_nodes_group(group_df, group, population, population_name, ignore_node_properties):
     """Validates nodes group in nodes population.
 
@@ -303,6 +375,11 @@ def _check_nodes_group(group_df, group, population, population_name, ignore_node
 
     if population["type"] == "biophysical":
         return errors + _check_bio_nodes_group(
+            group_df, group, population, population_name, ignore_node_properties
+        )
+
+    if population["type"] in POINT_NEURON_TYPES:
+        return errors + _check_point_nodes_group(
             group_df, group, population, population_name, ignore_node_properties
         )
 
@@ -335,11 +412,13 @@ def validate_node_population(nodes_file, population_dict, name: str, ignore_node
 
         if "0" in population and "node_type_id" in population:
             group = population["0"]
+            errors = _check_library(group)
             group_df = _nodes_group_to_dataframe(group, population)
             if len(group_df) > 0:
-                return _check_nodes_group(
+                errors += _check_nodes_group(
                     group_df, group, population_dict, name, ignore_node_properties
                 )
+            return errors
 
     return []
 
@@ -674,7 +753,8 @@ def validate(
         ignore_datatype_errors(bool): Don't check if datatypes are correct
         ignore_edge_properties(Iterable[str]): Edge properties to ignore when validating
         ignore_node_properties(Iterable[str]): Node properties to ignore when validating. Ignoring
-            'model_template' also skips the 'biophysical_neuron_models_dir' existence check.
+            'model_template' also skips the 'biophysical_neuron_models_dir' and
+            'point_neuron_models_dir' existence checks.
 
     Returns:
         set: set of errors, empty if no errors

@@ -31,6 +31,7 @@ from bluepysnap.exceptions import BluepySnapError
 EXPECTED_PATH_KEYS = {
     "morphologies_dir",
     "biophysical_neuron_models_dir",
+    "point_neuron_models_dir",
     "vasculature_file",
     "vasculature_mesh",
     "endfeet_meshes_file",

@@ -357,8 +357,9 @@ class NodePopulation:
             return
         # use the function with better performance for arrays or lists
         if isinstance(node_ids, np.ndarray):
-            max_id = node_ids.max()
-            min_id = node_ids.min()
+            # np.max instead of node_ids.max, rejected by the numpy 2.6 stubs for np.integer
+            max_id = np.max(node_ids)
+            min_id = np.min(node_ids)
         else:
             max_id = max(node_ids)
             min_id = min(node_ids)

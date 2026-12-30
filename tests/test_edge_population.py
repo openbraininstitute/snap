@@ -658,6 +658,16 @@ class TestEdgePopulation:
                 [0, 2], [1], return_edge_ids=True, return_edge_count=True
             )
 
+    def test_iter_connections_types(self):
+        # python ints as in the annotations, not numpy scalars
+        for direction in ([0, 2], None), (None, [1]):
+            for source, target, count in self.test_obj.iter_connections(
+                *direction, return_edge_count=True
+            ):
+                assert type(source.id) is int
+                assert type(target.id) is int
+                assert type(count) is int
+
     def test_iter_connection_unique(self):
         with copy_test_data() as (config_dir, config_path):
             with edit_config(config_path) as config:

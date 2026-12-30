@@ -620,7 +620,8 @@ class EdgePopulation:
 
         secondary_node_ids_used = set()
 
-        for key_node_id in primary_node_ids:
+        # tolist converts the numpy scalars to the ints in the annotations
+        for key_node_id in primary_node_ids.tolist():
             connected_node_ids = get_connected_node_ids(key_node_id, unique=False)
             # [[secondary_node_id, count], ...]
             connected_node_ids_with_count = np.stack(
@@ -636,7 +637,7 @@ class EdgePopulation:
             if shuffle:
                 np.random.shuffle(connected_node_ids_with_count)
 
-            for conn_node_id, edge_count in connected_node_ids_with_count:
+            for conn_node_id, edge_count in connected_node_ids_with_count.tolist():
                 if unique_node_ids and (conn_node_id in secondary_node_ids_used):
                     continue
                 if direction == "target":

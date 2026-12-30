@@ -119,6 +119,8 @@ def euler2mat(az: _FloatArray, ay: _FloatArray, ax: _FloatArray) -> list[npt.NDA
     """
     if len(az) != len(ay) or len(az) != len(ax):
         raise BluepySnapError("All angles must have the same length.")
+    # np.cos returns Any for a pd.Series, then np.array of Any is inferred as an array of bool
+    az, ay, ax = (np.asarray(a, dtype=np.float64) for a in (az, ay, ax))
     c1, s1 = np.cos(ax), np.sin(ax)
     c2, s2 = np.cos(ay), np.sin(ay)
     c3, s3 = np.cos(az), np.sin(az)

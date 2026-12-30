@@ -334,28 +334,19 @@ def test__get_ids_from_populations():
 
 def test__get_missing_ids():
     nodeset_ids = {"test": [1, 2, 3], "test2": [4, 5]}
-    spike_ids_from_dat = {1, 2, 3, 4, 5}
-    assert test_module._get_missing_ids(spike_ids_from_dat, nodeset_ids) == []
+    spike_ids = {"test": {1, 2, 3}, "test2": {4, 5}}
+    assert test_module._get_missing_ids(spike_ids, nodeset_ids) == []
 
-    spike_ids_from_dat = {1, 3, 5}
-    assert test_module._get_missing_ids(spike_ids_from_dat, nodeset_ids) == []
+    spike_ids = {"test": {1, 3}, "test2": {5}}
+    assert test_module._get_missing_ids(spike_ids, nodeset_ids) == []
 
-    spike_ids_from_dat.add(6)
-    assert test_module._get_missing_ids(spike_ids_from_dat, nodeset_ids) == [6]
-
-    spike_ids_from_h5 = {"test": {1, 2, 3}, "test2": {4, 5}}
-    assert test_module._get_missing_ids(spike_ids_from_h5, nodeset_ids) == []
-
-    spike_ids_from_h5 = {"test": {1, 3}, "test2": {5}}
-    assert test_module._get_missing_ids(spike_ids_from_h5, nodeset_ids) == []
-
-    spike_ids_from_h5 = {"test": {1, 3, 4}, "test2": {2, 5}}
+    spike_ids = {"test": {1, 3, 4}, "test2": {2, 5}}
     expected = [("test", 4), ("test2", 2)]
-    assert test_module._get_missing_ids(spike_ids_from_h5, nodeset_ids) == expected
+    assert test_module._get_missing_ids(spike_ids, nodeset_ids) == expected
 
-    spike_ids_from_h5 = {"test": {1}, "test2": {5}, "test3": {1, 5}}
+    spike_ids = {"test": {1}, "test2": {5}, "test3": {1, 5}}
     expected = [("test3", 1), ("test3", 5)]
-    assert test_module._get_missing_ids(spike_ids_from_h5, nodeset_ids) == expected
+    assert test_module._get_missing_ids(spike_ids, nodeset_ids) == expected
 
 
 @patch.object(test_module, "_get_missing_ids")
@@ -380,11 +371,14 @@ def test__compare_ids(mock_missing_ids):
 @pytest.mark.parametrize(
     "input_config,expected_message,spike_ids_side_effect",
     [
-        [{"spike_file": "fake_spikes.h5"}, None, lambda *_: {0, 1}],
+        [{"spike_file": "fake_spikes.h5"}, None, lambda *_: {"default": {0, 1}}],
         [
             {"source": "fake_node_set", "spike_file": "fake_spikes.h5"},
-            "3 id(s) not found in node set 'fake_node_set': 5, 6, 7",
-            lambda *_: {5, 6, 7},
+            (
+                "3 id(s) not found in node set 'fake_node_set': "
+                "('default', 5), ('default', 6), ('default', 7)"
+            ),
+            lambda *_: {"default": {5, 6, 7}},
         ],
         [
             {"spike_file": "fake_spikes.h5"},
@@ -394,11 +388,18 @@ def test__compare_ids(mock_missing_ids):
             ),
             lambda *_: {"fake_population": [0, 1, 2]},
         ],
-        [{"source": "fake_node_set", "spike_file": "fake_spikes.h5"}, None, lambda *_: {0, 1}],
+        [
+            {"source": "fake_node_set", "spike_file": "fake_spikes.h5"},
+            None,
+            lambda *_: {"default": {0, 1}},
+        ],
         [
             {"spike_file": "fake_spikes.h5"},
-            "3 id(s) not found in node populations: 5, 6, 7",
-            lambda *_: {5, 6, 7},
+            (
+                "3 id(s) not found in node populations: "
+                "('default', 5), ('default', 6), ('default', 7)"
+            ),
+            lambda *_: {"default": {5, 6, 7}},
         ],
         [
             {"source": "fake_node_set", "spike_file": "fake_spikes.h5"},

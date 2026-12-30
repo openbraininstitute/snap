@@ -3,7 +3,7 @@
 import contextlib
 import io
 import os
-from collections.abc import Callable, Generator, Iterable, Mapping
+from collections.abc import Callable, Collection, Generator, Iterable, Mapping
 from pathlib import Path
 from typing import Any, TypeAlias, TypeGuard
 
@@ -27,7 +27,7 @@ except ImportError:
     NEURODAMUS_PRESENT = False
 
 # node ids of each node population
-_IdsPerPopulation: TypeAlias = Mapping[str, npt.NDArray[np.integer] | list[int]]
+_IdsPerPopulation: TypeAlias = Mapping[str, npt.NDArray[np.integer] | Collection[int]]
 
 
 def _resolve_path(path: str | os.PathLike[str], config: dict[str, Any]) -> Path:
@@ -271,15 +271,10 @@ def _get_ids_from_populations(
 
 
 def _get_missing_ids(
-    sub_ids: set[int] | Mapping[str, npt.NDArray[np.integer] | list[int] | set[int]],
+    sub_ids: _IdsPerPopulation,
     super_ids: _IdsPerPopulation,
-) -> list[Any]:
+) -> list[tuple[str, int]]:
     """Get `sub_ids` ids missing from `super_ids`."""
-    if isinstance(sub_ids, set):
-        # if sub_ids is a set, any population having such id suffices
-        all_super_ids = set(np.concatenate([*super_ids.values()]))
-        return list(sub_ids - all_super_ids)
-
     # list conversion required by CircuitNodeIds.from_dict
     missing_per_pop = {p: list(set(sub_ids[p]) - set(super_ids.get(p, []))) for p in sub_ids}
 
@@ -287,7 +282,7 @@ def _get_missing_ids(
 
 
 def _compare_ids(
-    sub_ids: set[int] | Mapping[str, npt.NDArray[np.integer] | list[int] | set[int]],
+    sub_ids: _IdsPerPopulation,
     super_ids: _IdsPerPopulation,
     super_source: str,
     prefix: str,

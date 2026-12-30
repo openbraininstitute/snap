@@ -17,7 +17,7 @@
 
 """Nodes access."""
 
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -28,7 +28,7 @@ from bluepysnap.circuit_ids import CircuitNodeIds
 from bluepysnap.exceptions import BluepySnapError
 from bluepysnap.network import NetworkObject
 from bluepysnap.nodes.node_population import NodePopulation
-from bluepysnap.typing import NodeGroup, PropertyList
+from bluepysnap.typing import NodeGroup
 
 if TYPE_CHECKING:
     from bluepysnap.circuit import Circuit
@@ -131,7 +131,7 @@ class Nodes(
         return self._get_ids_from_pop(fun, CircuitNodeIds, sample=sample, limit=limit)
 
     def get(  # pylint: disable=arguments-differ
-        self, group: NodeGroup = None, properties: str | PropertyList | None = None
+        self, group: NodeGroup = None, properties: str | Collection[str] | None = None
     ) -> Iterator[tuple[str, pd.DataFrame]]:
         """Node properties by iterating populations.
 

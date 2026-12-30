@@ -16,7 +16,7 @@ NodeId: TypeAlias = int | np.integer | CircuitNodeId
 #: Used in the overloads, to separate the single node case, which returns different types.
 MultiNodeGroup: TypeAlias = (
     CircuitNodeIds
-    | Sequence[int]
+    | Sequence[int | np.integer]
     | Sequence[CircuitNodeId]
     | npt.NDArray[np.integer]
     | str
@@ -35,16 +35,12 @@ EdgeId: TypeAlias = int | np.integer | CircuitEdgeId
 EdgeGroup: TypeAlias = (
     EdgeId
     | CircuitEdgeIds
-    | Sequence[int]
+    | Sequence[int | np.integer]
     | Sequence[CircuitEdgeId]
     | npt.NDArray[np.integer]
     | Mapping[str, Any]
     | None
 )
-
-#: A list of property names. A single property name is a plain ``str``.
-#: Tuples are not included because pandas interprets a tuple as a single column label.
-PropertyList: TypeAlias = list[str] | npt.NDArray[np.str_]
 
 #: Array of node or edge ids, always of dtype ``IDS_DTYPE``.
 IdsArray: TypeAlias = npt.NDArray[np.int64]

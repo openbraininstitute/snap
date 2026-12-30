@@ -62,7 +62,7 @@ Examples:
 
 import builtins
 import inspect
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, overload
 
@@ -78,7 +78,7 @@ from bluepysnap.circuit_ids_types import CircuitNodeId
 from bluepysnap.exceptions import BluepySnapError
 from bluepysnap.node_sets import NodeSet
 from bluepysnap.sonata_constants import DYNAMICS_PREFIX, ConstContainer, Node
-from bluepysnap.typing import IdsArray, MultiNodeGroup, NodeGroup, NodeId, PropertyList
+from bluepysnap.typing import IdsArray, MultiNodeGroup, NodeGroup, NodeId
 
 if TYPE_CHECKING:
     from bluepysnap.circuit import Circuit
@@ -357,8 +357,9 @@ class NodePopulation:
             return
         # use the function with better performance for arrays or lists
         if isinstance(node_ids, np.ndarray):
-            max_id = node_ids.max()
-            min_id = node_ids.min()
+            # np.max instead of node_ids.max, rejected by the numpy 2.6 stubs for np.integer
+            max_id = np.max(node_ids)
+            min_id = np.min(node_ids)
         else:
             max_id = max(node_ids)
             min_id = min(node_ids)
@@ -471,13 +472,13 @@ class NodePopulation:
 
     @overload
     def get(self, group: NodeId, properties: str, raise_missing_property: bool = True) -> Any: ...
-    # pyright reports a partial overlap between CircuitNodeId and Sequence[int], but a
-    # CircuitNodeId (a str and an int) can't be a sequence of ints
+    # pyright reports a partial overlap between CircuitNodeId and Sequence[int | np.integer],
+    # but a CircuitNodeId (a str and an int) can't be a sequence of ints
     @overload
     def get(  # pyright: ignore[reportOverlappingOverload]
         self,
         group: NodeId,
-        properties: PropertyList | None = None,
+        properties: Collection[str] | None = None,
         raise_missing_property: bool = True,
     ) -> pd.Series: ...
     @overload
@@ -496,13 +497,13 @@ class NodePopulation:
     def get(
         self,
         group: MultiNodeGroup = None,
-        properties: PropertyList | None = None,
+        properties: Collection[str] | None = None,
         raise_missing_property: bool = True,
     ) -> pd.DataFrame: ...
     def get(
         self,
         group: NodeGroup = None,
-        properties: str | PropertyList | None = None,
+        properties: str | Collection[str] | None = None,
         raise_missing_property: bool = True,
     ) -> Any:
         """Node properties as a pandas Series or DataFrame.
@@ -581,6 +582,9 @@ class NodePopulation:
             else:
                 group = self.ids(group, raise_missing_property=raise_missing_property)
 
+        if properties is not None and not isinstance(properties, str):
+            # pandas doesn't accept a set as indexer, and it considers a tuple as a single key
+            properties = list(properties)
         # the type depends on group and properties, as described by the overloads
         result: Any = self._get_data(properties=properties)
         result = result.loc[group] if group is not None else result

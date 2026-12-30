@@ -20,11 +20,11 @@ from collections.abc import Generator, Iterator, Mapping
 from contextlib import contextmanager
 from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TextIO
+from typing import TYPE_CHECKING, TextIO
 
 import numpy as np
 import pandas as pd
-from libsonata import SonataError, SpikeReader
+from libsonata import SimulationConfig, SonataError, SpikeReader
 
 import bluepysnap._plotting
 from bluepysnap import query
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from bluepysnap.simulation import Simulation
 
 
-def _get_reader(config: Any) -> SpikeReader:
+def _get_reader(config: SimulationConfig.Output) -> SpikeReader:
     path = str(Path(config.output_dir) / config.spikes_file)
     return SpikeReader(path)
 
@@ -228,7 +228,7 @@ class SpikeReport:
         self._simulation = simulation
 
     @property
-    def config(self) -> Any:
+    def config(self) -> SimulationConfig.Output:
         """Access to the spike 'output' config part."""
         return self._simulation.output
 

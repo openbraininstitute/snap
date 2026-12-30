@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Generic, TypeVar, cast
 
 import numpy as np
 import pandas as pd
-from libsonata import ElementReportPopulation, ElementReportReader, SonataError
+from libsonata import ElementReportPopulation, ElementReportReader, SimulationConfig, SonataError
 
 import bluepysnap._plotting
 from bluepysnap import query
@@ -234,7 +234,7 @@ class FrameReport(Generic[PopulationReportT]):
         return ElementReportReader(self.to_libsonata.file_name)
 
     @property
-    def to_libsonata(self) -> Any:
+    def to_libsonata(self) -> SimulationConfig.Report:
         """Access libsonata instance of the report."""
         return self.simulation.to_libsonata.report(self.name)
 

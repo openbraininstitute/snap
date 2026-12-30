@@ -26,7 +26,7 @@ from bluepysnap.exceptions import BluepySnapError
 class SynapseReplay:
     """Wrapper class for libsonata.SynapseReplay to provide the reader as a property."""
 
-    def __init__(self, instance: Any) -> None:
+    def __init__(self, instance: libsonata.SimulationConfig.SynapseReplay) -> None:
         """Wrap libsonata SynapseReplay object.
 
         Args:
@@ -49,7 +49,10 @@ class SynapseReplay:
         return libsonata.SpikeReader(self.spike_file)
 
 
-def get_simulation_inputs(simulation: libsonata.SimulationConfig) -> dict[str, Any]:
+# quoted, because the docs build mocks libsonata, and the mocks don't support |
+def get_simulation_inputs(
+    simulation: libsonata.SimulationConfig,
+) -> "dict[str, SynapseReplay | libsonata.SimulationConfig.InputBase]":
     """Get simulation inputs as a dictionary.
 
     Args:
@@ -59,7 +62,7 @@ def get_simulation_inputs(simulation: libsonata.SimulationConfig) -> dict[str, A
         inputs with input names as keys and corresponding objects as values
     """
 
-    def _get_input(name: str) -> Any:
+    def _get_input(name: str) -> "SynapseReplay | libsonata.SimulationConfig.InputBase":
         """Helper function to wrap certain objects."""
         item = simulation.input(name)
 

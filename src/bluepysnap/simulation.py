@@ -27,7 +27,7 @@ import libsonata
 
 from bluepysnap.config import SimulationConfig
 from bluepysnap.exceptions import BluepySnapError
-from bluepysnap.input import get_simulation_inputs
+from bluepysnap.input import SynapseReplay, get_simulation_inputs
 from bluepysnap.node_sets import NodeSets
 
 if TYPE_CHECKING:
@@ -99,17 +99,18 @@ class Simulation:
         return Circuit(self.to_libsonata.network)
 
     @property
-    def output(self) -> Any:
+    def output(self) -> libsonata.SimulationConfig.Output:
         """Access the output section."""
         return self.to_libsonata.output
 
+    # quoted, because the docs build mocks libsonata, and the mocks don't support |
     @property
-    def inputs(self) -> dict[str, Any]:
+    def inputs(self) -> "dict[str, SynapseReplay | libsonata.SimulationConfig.InputBase]":
         """Access the inputs section."""
         return get_simulation_inputs(self.to_libsonata)
 
     @property
-    def run(self) -> Any:
+    def run(self) -> libsonata.SimulationConfig.Run:
         """Access to the complete run dictionary for this simulation."""
         return self.to_libsonata.run
 
@@ -135,7 +136,7 @@ class Simulation:
         return "ms"
 
     @property
-    def conditions(self) -> Any:
+    def conditions(self) -> "libsonata.SimulationConfig.Conditions | None":
         """Access to the conditions dictionary for this simulation."""
         return getattr(self.to_libsonata, "conditions", None)
 

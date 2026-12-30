@@ -233,8 +233,10 @@ class Edges(
             lambda x: (x.pathway_edges(source_ids, target_ids), x.name), CircuitEdgeIds
         )
 
-        # len instead of a truthiness test, which raises for numpy arrays with more than one item
-        if properties is not None and len(properties) > 0:
+        # Iterators have no len, and the truthiness of numpy arrays with 2+ items raises
+        if properties is not None and not isinstance(properties, str):
+            properties = list(properties)
+        if properties:
             return self.get(result, properties)
         return result
 

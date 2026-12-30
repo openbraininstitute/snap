@@ -483,8 +483,10 @@ class EdgePopulation:
         else:
             selection = self.to_libsonata.connecting_edges(source_node_ids, target_edge_ids)
 
-        # len instead of a truthiness test, which raises for numpy arrays with more than one item
-        if properties is not None and len(properties) > 0:
+        # Iterators have no len, and the truthiness of numpy arrays with 2+ items raises
+        if properties is not None and not isinstance(properties, str):
+            properties = list(properties)
+        if properties:
             return self._get(selection, properties)
         return utils.ensure_ids(selection.flatten())
 

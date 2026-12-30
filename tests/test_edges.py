@@ -513,6 +513,21 @@ class TestEdges:
             source={"mtype": "L6_Y"}, target={"mtype": "L2_X"}
         ) == CircuitEdgeIds.from_tuples([("default", 0), ("default2", 0)])
 
+    def test_pathway_edges_properties_iterator(self):
+        # iterators have no len, so they must be materialized before the emptiness test
+        properties = [Synapse.AXONAL_DELAY]
+        source = CircuitNodeIds.from_dict({"default": [0, 1]})
+        target = CircuitNodeIds.from_dict({"default": [1, 2]})
+        expected = pd.concat(
+            df for _, df in self.test_obj.pathway_edges(source, target, properties)
+        )
+        generator = (p for p in properties)
+        tested = self.test_obj.pathway_edges(source, target, generator)  # ty: ignore[no-matching-overload]
+        pdt.assert_frame_equal(pd.concat(df for _, df in tested), expected)
+
+        tested = self.test_obj.pathway_edges(source, target, iter([]))  # ty: ignore[no-matching-overload]
+        assert tested == self.test_obj.pathway_edges(source, target)
+
     def test_afferent_edges(self):
         # without the properties
         target = CircuitNodeIds.from_dict({"default": [0, 1]})

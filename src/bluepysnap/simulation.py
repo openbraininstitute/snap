@@ -136,9 +136,9 @@ class Simulation:
         return "ms"
 
     @property
-    def conditions(self) -> "libsonata.SimulationConfig.Conditions | None":
+    def conditions(self) -> libsonata.SimulationConfig.Conditions:
         """Access to the conditions dictionary for this simulation."""
-        return getattr(self.to_libsonata, "conditions", None)
+        return self.to_libsonata.conditions
 
     @property
     def simulator(self) -> str | None:

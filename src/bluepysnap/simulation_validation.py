@@ -27,7 +27,7 @@ except ImportError:
     NEURODAMUS_PRESENT = False
 
 # node ids of each node population
-_IdsPerPopulation: TypeAlias = Mapping[str, npt.NDArray[np.integer] | list[int] | set[int]]
+_IdsPerPopulation: TypeAlias = Mapping[str, npt.NDArray[np.integer] | list[int]]
 
 
 def _resolve_path(path: str | os.PathLike[str], config: dict[str, Any]) -> Path:
@@ -244,12 +244,12 @@ def _get_ids_from_spike_file(file_: str | os.PathLike[str]) -> dict[str, set[int
 def _get_ids_from_node_set(node_set: str, config: dict[str, Any]) -> _IdsPerPopulation:
     """Get unique gids per population from a node set."""
     circuit = libsonata.CircuitConfig.from_file(config["_circuit_config"])
-    node_set = config["_node_sets_instance"][node_set]
+    node_set_instance = config["_node_sets_instance"][node_set]
     populations = [circuit.node_population(p) for p in circuit.node_populations]
     ids_per_population = {}
 
     for population in populations:
-        if len(ids := node_set.get_ids(population, raise_missing_property=False)):
+        if len(ids := node_set_instance.get_ids(population, raise_missing_property=False)):
             ids_per_population[population.name] = ids
 
     return ids_per_population
@@ -271,7 +271,8 @@ def _get_ids_from_populations(
 
 
 def _get_missing_ids(
-    sub_ids: set[int] | _IdsPerPopulation, super_ids: _IdsPerPopulation
+    sub_ids: set[int] | Mapping[str, npt.NDArray[np.integer] | list[int] | set[int]],
+    super_ids: _IdsPerPopulation,
 ) -> list[Any]:
     """Get `sub_ids` ids missing from `super_ids`."""
     if isinstance(sub_ids, set):
@@ -286,7 +287,7 @@ def _get_missing_ids(
 
 
 def _compare_ids(
-    sub_ids: set[int] | _IdsPerPopulation,
+    sub_ids: set[int] | Mapping[str, npt.NDArray[np.integer] | list[int] | set[int]],
     super_ids: _IdsPerPopulation,
     super_source: str,
     prefix: str,

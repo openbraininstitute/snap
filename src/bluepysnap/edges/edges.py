@@ -82,7 +82,7 @@ class Edges(
         return self._get_ids_from_pop(fun, CircuitEdgeIds, sample=sample, limit=limit)
 
     # the parameter is renamed on purpose, to document that only edge ids are accepted
-    def get(self, edge_ids=None, properties=None):  # ty: ignore[invalid-method-override]
+    def get(self, edge_ids=None, properties=None):  # ty: ignore[lost-keyword-for-regular-parameter]
         """Edge properties by iterating populations.
 
         Args:

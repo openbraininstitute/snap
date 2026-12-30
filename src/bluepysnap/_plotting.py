@@ -422,7 +422,7 @@ def frame_trace(
         indexes = [[(pop, idx) for idx in data.loc[pop].index] for pop in levels[0]]
         # try to keep the maximum of ids from each population
         kept_ids = list(roundrobin(*indexes))[:max_per_pop]
-        for _, row in data.loc[kept_ids].iterrows():
+        for _, row in data.loc[kept_ids].T.items():
             ax.plot(row)
     else:
         raise BluepySnapError(f"Unknown plot_type {plot_type}. Should be 'mean or 'all'.")

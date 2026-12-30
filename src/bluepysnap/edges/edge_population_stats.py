@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING, Literal
 import numpy as np
 import numpy.typing as npt
 
-from bluepysnap._typing import NodeGroup
 from bluepysnap.exceptions import BluepySnapError
+from bluepysnap.typing import NodeGroup
 
 if TYPE_CHECKING:
     from bluepysnap.edges.edge_population import EdgePopulation

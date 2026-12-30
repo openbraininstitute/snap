@@ -20,9 +20,9 @@
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from bluepysnap._typing import NodeId
 from bluepysnap.exceptions import BluepySnapError
 from bluepysnap.sonata_constants import Node
+from bluepysnap.typing import NodeId
 from bluepysnap.utils import is_node_id
 
 if TYPE_CHECKING:

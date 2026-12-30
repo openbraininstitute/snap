@@ -28,9 +28,9 @@ from libsonata import SonataError, SpikeReader
 
 import bluepysnap._plotting
 from bluepysnap import query
-from bluepysnap._typing import IdsArray, NodeGroup
 from bluepysnap.circuit_ids_types import IDS_DTYPE
 from bluepysnap.exceptions import BluepySnapError
+from bluepysnap.typing import IdsArray, NodeGroup
 
 if TYPE_CHECKING:
     from bluepysnap.node_sets import NodeSets

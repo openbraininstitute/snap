@@ -10,3 +10,4 @@ Utilities
    exceptions
    sonata_constants
    circuit_ids
+   typing

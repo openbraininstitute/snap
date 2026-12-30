@@ -12,8 +12,8 @@ import numpy as np
 import yaml
 from referencing import Registry, Resource
 
-from bluepysnap._typing import ValidationErrors
 from bluepysnap.exceptions import BluepySnapValidationError
+from bluepysnap.typing import ValidationErrors
 
 DEFINITIONS = "definitions"
 

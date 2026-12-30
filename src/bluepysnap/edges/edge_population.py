@@ -30,7 +30,12 @@ import pandas as pd
 from more_itertools import first
 
 from bluepysnap import query, utils
-from bluepysnap._typing import (
+from bluepysnap.circuit_ids import CircuitEdgeIds, CircuitNodeId
+from bluepysnap.circuit_ids_types import IDS_DTYPE, CircuitEdgeId
+from bluepysnap.edges.edge_population_stats import StatsHelper
+from bluepysnap.exceptions import BluepySnapError
+from bluepysnap.sonata_constants import DYNAMICS_PREFIX, ConstContainer, Edge
+from bluepysnap.typing import (
     Connection,
     ConnectionWithCount,
     ConnectionWithEdgeIds,
@@ -39,11 +44,6 @@ from bluepysnap._typing import (
     NodeGroup,
     PropertyList,
 )
-from bluepysnap.circuit_ids import CircuitEdgeIds, CircuitNodeId
-from bluepysnap.circuit_ids_types import IDS_DTYPE, CircuitEdgeId
-from bluepysnap.edges.edge_population_stats import StatsHelper
-from bluepysnap.exceptions import BluepySnapError
-from bluepysnap.sonata_constants import DYNAMICS_PREFIX, ConstContainer, Edge
 
 if TYPE_CHECKING:
     from bluepysnap.circuit import Circuit

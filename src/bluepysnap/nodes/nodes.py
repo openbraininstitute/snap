@@ -24,11 +24,11 @@ import numpy as np
 import pandas as pd
 
 from bluepysnap._doctools import AbstractDocSubstitutionMeta
-from bluepysnap._typing import NodeGroup
 from bluepysnap.circuit_ids import CircuitNodeIds
 from bluepysnap.exceptions import BluepySnapError
 from bluepysnap.network import NetworkObject
 from bluepysnap.nodes.node_population import NodePopulation
+from bluepysnap.typing import NodeGroup
 
 if TYPE_CHECKING:
     from bluepysnap.circuit import Circuit

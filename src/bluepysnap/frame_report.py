@@ -28,8 +28,8 @@ from libsonata import ElementReportPopulation, ElementReportReader, SonataError
 import bluepysnap._plotting
 from bluepysnap import query
 from bluepysnap._compat import CONCAT_NO_COPY
-from bluepysnap._typing import IdsArray, NodeGroup
 from bluepysnap.exceptions import BluepySnapError
+from bluepysnap.typing import IdsArray, NodeGroup
 from bluepysnap.utils import ensure_ids
 
 if TYPE_CHECKING:

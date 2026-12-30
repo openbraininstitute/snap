@@ -13,11 +13,11 @@ import numpy as np
 import numpy.typing as npt
 
 from bluepysnap import schemas
-from bluepysnap._typing import ValidationErrors
 from bluepysnap.circuit_ids import CircuitNodeIds
 from bluepysnap.config import Parser
 from bluepysnap.exceptions import BluepySnapValidationError
 from bluepysnap.node_sets import NodeSets
+from bluepysnap.typing import ValidationErrors
 from bluepysnap.utils import load_json, print_validation_errors
 
 try:

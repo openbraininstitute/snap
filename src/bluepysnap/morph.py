@@ -25,10 +25,10 @@ import morph_tool.transform as transformations
 import morphio
 import numpy as np
 
-from bluepysnap._typing import NodeId
 from bluepysnap.exceptions import BluepySnapError
 from bluepysnap.morph_constants import EXTENSIONS_MAPPING
 from bluepysnap.sonata_constants import Node
+from bluepysnap.typing import NodeId
 from bluepysnap.utils import is_node_id
 
 if TYPE_CHECKING:

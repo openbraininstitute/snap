@@ -1,7 +1,4 @@
-"""Type aliases used in the type annotations.
-
-This module is private: the aliases may change while the annotations are being added.
-"""
+"""Type aliases used in the annotations of the public API."""
 
 from collections.abc import Mapping, Sequence
 from typing import Any, TypeAlias
@@ -14,10 +11,10 @@ from bluepysnap.circuit_ids_types import CircuitEdgeId, CircuitNodeId
 from bluepysnap.exceptions import BluepySnapValidationError
 from bluepysnap.node_sets import NodeSet
 
-#: A single node: a node id, or a node id with its population.
+#: A single node, as a node id or as a node id with its population.
 NodeId: TypeAlias = int | np.integer | CircuitNodeId
 
-#: A ``group`` that selects any number of nodes: :data:`NodeGroup` without the single node ids.
+#: A ``group`` that selects any number of nodes, i.e. :data:`NodeGroup` without single node ids.
 #: Used in the overloads, to separate the single node case, which returns different types.
 MultiNodeGroup: TypeAlias = (
     CircuitNodeIds
@@ -34,7 +31,7 @@ MultiNodeGroup: TypeAlias = (
 #: :mod:`bluepysnap.nodes.node_population`.
 NodeGroup: TypeAlias = NodeId | MultiNodeGroup
 
-#: A single edge: an edge id, or an edge id with its population.
+#: A single edge, as an edge id or as an edge id with its population.
 EdgeId: TypeAlias = int | np.integer | CircuitEdgeId
 
 #: The argument used to select edges, see :meth:`bluepysnap.edges.EdgePopulation.ids`.
@@ -56,7 +53,7 @@ PropertyList: TypeAlias = list[str] | npt.NDArray[np.str_]
 #: Array of node or edge ids, always of dtype ``IDS_DTYPE``.
 IdsArray: TypeAlias = npt.NDArray[np.int64]
 
-#: A connection yielded by ``iter_connections``: source and target nodes.
+#: A connection yielded by ``iter_connections``, with the source and target nodes.
 Connection: TypeAlias = tuple[CircuitNodeId, CircuitNodeId]
 
 #: A connection with the number of edges between the source and target nodes.

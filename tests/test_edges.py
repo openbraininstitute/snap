@@ -217,7 +217,7 @@ class TestEdges:
 
     def test_get(self):
         with pytest.raises(BluepySnapError, match="You need to set edge_ids in get."):
-            self.test_obj.get(properties=["other2"])
+            self.test_obj.get(properties=["other2"])  # ty: ignore[no-matching-overload]
 
         ids = CircuitEdgeIds.from_dict({"default": [0, 1, 2, 3], "default2": [0, 1, 2, 3]})
         tested = self.test_obj.get(ids, None)

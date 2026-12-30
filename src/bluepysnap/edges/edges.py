@@ -98,17 +98,14 @@ class Edges(
         return self._get_ids_from_pop(fun, CircuitEdgeIds, sample=sample, limit=limit)
 
     @overload
-    def get(self, edge_ids: EdgeGroup = None, properties: None = None) -> CircuitEdgeIds: ...
+    def get(self, edge_ids: EdgeGroup, properties: None = None) -> CircuitEdgeIds: ...
     @overload
     def get(
         self, edge_ids: EdgeGroup, properties: str | Collection[str]
     ) -> Iterator[tuple[str, pd.DataFrame]]: ...
-    @overload
-    def get(
-        self, edge_ids: EdgeGroup = None, *, properties: str | Collection[str]
-    ) -> Iterator[tuple[str, pd.DataFrame]]: ...
     # the parameter is renamed on purpose, to document that only edge ids are accepted,
     # and the return type depends on properties, so the override is reported as incompatible.
+    # edge_ids has no default in the overloads, because get raises if it is None.
     # A bare "type: ignore" is used because it's honored by both ty and pyright.
     def get(  # type: ignore
         self, edge_ids: EdgeGroup = None, properties: str | Collection[str] | None = None

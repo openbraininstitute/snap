@@ -253,6 +253,18 @@ class TestEdgePopulation:
         with pytest.raises(BluepySnapError):
             self.test_obj.get([0], "no-such-property")
 
+    def test_get_properties_set(self):
+        properties = [Synapse.AXONAL_DELAY, Synapse.SOURCE_NODE_ID]
+        expected = self.test_obj.get([0, 1], properties)
+        tested = self.test_obj.get([0, 1], set(properties))
+        pdt.assert_frame_equal(tested[properties], expected)
+        tested = self.test_obj.afferent_edges([1, 2], set(properties))
+        pdt.assert_frame_equal(tested[properties], self.test_obj.afferent_edges([1, 2], properties))
+        # with no edges, pandas doesn't accept a set as columns
+        tested = self.test_obj.get([], set(properties))
+        assert tested.empty
+        assert set(tested.columns) == set(properties)
+
     def test_get_without_properties(self):
         edge_ids = [0, 1]
         actual = self.test_obj.get(edge_ids, None)

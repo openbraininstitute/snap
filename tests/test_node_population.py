@@ -416,6 +416,19 @@ class TestNodePopulation:
         with pytest.raises(BluepySnapError):
             _call([0, 999])  # one of node ids is invalid
 
+    def test_get_properties_collection(self):
+        # sets, tuples and iterators are converted to a list before indexing pandas
+        properties = [Cell.MTYPE, Cell.LAYER]
+        expected = self.test_obj.get([0, 1], properties)
+        tested = self.test_obj.get([0, 1], tuple(properties))
+        pdt.assert_frame_equal(tested, expected)
+        tested = self.test_obj.get([0, 1], set(properties))
+        pdt.assert_frame_equal(tested[properties], expected)
+        tested = self.test_obj.get([0, 1], iter(properties))  # ty: ignore[no-matching-overload]
+        pdt.assert_frame_equal(tested, expected)
+        tested = self.test_obj.get(0, {Cell.MTYPE})
+        pdt.assert_series_equal(tested, self.test_obj.get(0, [Cell.MTYPE]))
+
     def test_get_with_library_small_number_of_values(self):
         test_obj = create_node_population(
             str(TEST_DATA_DIR / "nodes_with_library_small.h5"), "default"

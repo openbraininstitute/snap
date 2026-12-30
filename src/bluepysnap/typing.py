@@ -45,11 +45,6 @@ EdgeGroup: TypeAlias = (
     | None
 )
 
-#: A list of property names (a single one is a plain ``str``), used by the populations.
-#: Tuples and sets are excluded because ``NodePopulation`` indexes pandas objects with them.
-#: ``Nodes`` and ``Edges`` accept any ``Collection[str]``, since they convert it to a list.
-PropertyList: TypeAlias = list[str] | npt.NDArray[np.str_]
-
 #: Array of node or edge ids, always of dtype ``IDS_DTYPE``.
 IdsArray: TypeAlias = npt.NDArray[np.int64]
 

@@ -19,7 +19,7 @@
 
 import builtins
 import inspect
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence, Sized
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence, Sized
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal, overload
 
@@ -42,7 +42,6 @@ from bluepysnap.typing import (
     EdgeGroup,
     IdsArray,
     NodeGroup,
-    PropertyList,
 )
 
 if TYPE_CHECKING:
@@ -219,6 +218,8 @@ class EdgePopulation:
             return edge_ids
 
         if utils.is_iterable(properties):
+            # pandas doesn't accept a set as columns
+            properties = list(properties)
             if len(edge_ids) == 0:
                 result = pd.DataFrame(columns=properties)
             else:
@@ -329,8 +330,8 @@ class EdgePopulation:
     @overload
     def get(self, edge_ids: EdgeGroup, properties: str) -> pd.Series: ...
     @overload
-    def get(self, edge_ids: EdgeGroup, properties: PropertyList) -> pd.DataFrame: ...
-    def get(self, edge_ids: EdgeGroup, properties: str | PropertyList | None = None) -> Any:
+    def get(self, edge_ids: EdgeGroup, properties: Collection[str]) -> pd.DataFrame: ...
+    def get(self, edge_ids: EdgeGroup, properties: str | Collection[str] | None = None) -> Any:
         """Edge properties as pandas DataFrame.
 
         Args:
@@ -436,17 +437,17 @@ class EdgePopulation:
     ) -> pd.Series: ...
     @overload
     def pathway_edges(
-        self, source: NodeGroup, target: NodeGroup, properties: PropertyList
+        self, source: NodeGroup, target: NodeGroup, properties: Collection[str]
     ) -> pd.DataFrame: ...
     @overload
     def pathway_edges(
-        self, source: NodeGroup = None, target: NodeGroup = None, *, properties: PropertyList
+        self, source: NodeGroup = None, target: NodeGroup = None, *, properties: Collection[str]
     ) -> pd.DataFrame: ...
     def pathway_edges(
         self,
         source: NodeGroup = None,
         target: NodeGroup = None,
-        properties: str | PropertyList | None = None,
+        properties: str | Collection[str] | None = None,
     ) -> Any:
         """Get edges corresponding to ``source`` -> ``target`` connections.
 
@@ -463,7 +464,7 @@ class EdgePopulation:
         return self._pathway_edges(source, target, properties)
 
     def _pathway_edges(
-        self, source: NodeGroup, target: NodeGroup, properties: str | PropertyList | None
+        self, source: NodeGroup, target: NodeGroup, properties: str | Collection[str] | None
     ) -> Any:
         """Implementation of pathway_edges, without the overloads.
 
@@ -496,9 +497,9 @@ class EdgePopulation:
     @overload
     def afferent_edges(self, node_id: NodeGroup, properties: str) -> pd.Series: ...
     @overload
-    def afferent_edges(self, node_id: NodeGroup, properties: PropertyList) -> pd.DataFrame: ...
+    def afferent_edges(self, node_id: NodeGroup, properties: Collection[str]) -> pd.DataFrame: ...
     def afferent_edges(
-        self, node_id: NodeGroup, properties: str | PropertyList | None = None
+        self, node_id: NodeGroup, properties: str | Collection[str] | None = None
     ) -> Any:
         """Get afferent edges for given ``node_id``.
 
@@ -518,9 +519,9 @@ class EdgePopulation:
     @overload
     def efferent_edges(self, node_id: NodeGroup, properties: str) -> pd.Series: ...
     @overload
-    def efferent_edges(self, node_id: NodeGroup, properties: PropertyList) -> pd.DataFrame: ...
+    def efferent_edges(self, node_id: NodeGroup, properties: Collection[str]) -> pd.DataFrame: ...
     def efferent_edges(
-        self, node_id: NodeGroup, properties: str | PropertyList | None = None
+        self, node_id: NodeGroup, properties: str | Collection[str] | None = None
     ) -> Any:
         """Get efferent edges for given ``node_id``.
 
@@ -545,13 +546,13 @@ class EdgePopulation:
     ) -> pd.Series: ...
     @overload
     def pair_edges(
-        self, source_node_id: NodeGroup, target_node_id: NodeGroup, properties: PropertyList
+        self, source_node_id: NodeGroup, target_node_id: NodeGroup, properties: Collection[str]
     ) -> pd.DataFrame: ...
     def pair_edges(
         self,
         source_node_id: NodeGroup,
         target_node_id: NodeGroup,
-        properties: str | PropertyList | None = None,
+        properties: str | Collection[str] | None = None,
     ) -> Any:
         """Get edges corresponding to ``source_node_id`` -> ``target_node_id`` connection.
 

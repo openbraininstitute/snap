@@ -217,7 +217,7 @@ class TestEdges:
 
     def test_get(self):
         with pytest.raises(BluepySnapError, match="You need to set edge_ids in get."):
-            self.test_obj.get(properties=["other2"])
+            self.test_obj.get(properties=["other2"])  # ty: ignore[no-matching-overload]
 
         ids = CircuitEdgeIds.from_dict({"default": [0, 1, 2, 3], "default2": [0, 1, 2, 3]})
         tested = self.test_obj.get(ids, None)
@@ -512,6 +512,21 @@ class TestEdges:
         assert self.test_obj.pathway_edges(
             source={"mtype": "L6_Y"}, target={"mtype": "L2_X"}
         ) == CircuitEdgeIds.from_tuples([("default", 0), ("default2", 0)])
+
+    def test_pathway_edges_properties_iterator(self):
+        # iterators are not in the annotations, but still accepted for backward compatibility
+        properties = [Synapse.AXONAL_DELAY]
+        source = CircuitNodeIds.from_dict({"default": [0, 1]})
+        target = CircuitNodeIds.from_dict({"default": [1, 2]})
+        expected = pd.concat(
+            df for _, df in self.test_obj.pathway_edges(source, target, properties)
+        )
+        generator = (p for p in properties)
+        tested = self.test_obj.pathway_edges(source, target, generator)  # ty: ignore[no-matching-overload]
+        pdt.assert_frame_equal(pd.concat(df for _, df in tested), expected)
+
+        tested = self.test_obj.pathway_edges(source, target, iter([]))  # ty: ignore[no-matching-overload]
+        assert tested == self.test_obj.pathway_edges(source, target)
 
     def test_afferent_edges(self):
         # without the properties

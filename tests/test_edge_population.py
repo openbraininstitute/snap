@@ -553,6 +553,19 @@ class TestEdgePopulation:
         tested = self.test_obj.pathway_edges([0, 1], [1, 2], np.array([], dtype=str))
         npt.assert_equal(tested, expected)
 
+    def test_pathway_edges_properties_iterator(self):
+        # iterators are not in the annotations, but still accepted for backward compatibility
+        properties = [Synapse.AXONAL_DELAY, Synapse.SOURCE_NODE_ID]
+        expected = self.test_obj.pathway_edges([0, 1], [1, 2], properties)
+        tested = self.test_obj.pathway_edges([0, 1], [1, 2], (p for p in properties))
+        pdt.assert_frame_equal(tested, expected)
+        tested = self.test_obj.afferent_edges([1, 2], iter(properties))
+        pdt.assert_frame_equal(tested, self.test_obj.afferent_edges([1, 2], properties))
+
+        expected = self.test_obj.pathway_edges([0, 1], [1, 2])
+        tested = self.test_obj.pathway_edges([0, 1], [1, 2], iter([]))
+        npt.assert_equal(tested, expected)
+
     def test_pathway_edges_6(self):
         ids = CircuitNodeIds.from_dict({"default": [0, 1]})
         npt.assert_equal(self.test_obj.pathway_edges(ids, None, None), [1, 2])

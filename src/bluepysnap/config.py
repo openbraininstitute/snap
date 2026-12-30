@@ -159,8 +159,9 @@ class Config:
         self._config_dir = str(Path(config).parent.absolute())
         self._libsonata = config_class.from_file(config)
 
+    # quoted, because the docs build mocks libsonata, and the mocks don't support |
     @property
-    def to_libsonata(self) -> Any:
+    def to_libsonata(self) -> "libsonata.CircuitConfig | libsonata.SimulationConfig":
         """Return the libsonata instance of the config.
 
         It's a ``libsonata.CircuitConfig`` or a ``libsonata.SimulationConfig``, depending on the

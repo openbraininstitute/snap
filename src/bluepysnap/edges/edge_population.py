@@ -19,7 +19,7 @@
 
 import builtins
 import inspect
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sized
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence, Sized
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal, overload
 
@@ -54,7 +54,9 @@ def _is_empty(xs: Sized | None) -> bool:
 
 
 def _estimate_range_size(
-    func: Callable[[Any], libsonata.Selection], node_ids: npt.NDArray[np.integer], n: int = 3
+    func: Callable[[Any], libsonata.Selection],
+    node_ids: Sequence[int] | npt.NDArray[np.integer],
+    n: int = 3,
 ) -> np.floating:
     """Median size of index second level for some node IDs from the provided list."""
     assert len(node_ids) > 0
@@ -482,6 +484,10 @@ class EdgePopulation:
         else:
             selection = self.to_libsonata.connecting_edges(source_node_ids, target_edge_ids)
 
+        # The truthiness of numpy arrays with 2+ items raises, and iterators have no len
+        # (not in the annotations, but still accepted at runtime for backward compatibility)
+        if properties is not None and not isinstance(properties, str):
+            properties = list(properties)
         if properties:
             return self._get(selection, properties)
         return utils.ensure_ids(selection.flatten())

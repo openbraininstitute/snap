@@ -229,6 +229,10 @@ class Edges(
             lambda x: (x.pathway_edges(source_ids, target_ids), x.name), CircuitEdgeIds
         )
 
+        # The truthiness of numpy arrays with 2+ items raises, and iterators have no len
+        # (not in the annotations, but still accepted at runtime for backward compatibility)
+        if properties is not None and not isinstance(properties, str):
+            properties = list(properties)
         if properties:
             return self.get(result, properties)
         return result

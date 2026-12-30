@@ -103,10 +103,9 @@ class Edges(
     def get(
         self, edge_ids: EdgeGroup, properties: str | Collection[str]
     ) -> Iterator[tuple[str, pd.DataFrame]]: ...
-    # the parameter is renamed on purpose, to document that only edge ids are accepted,
-    # and the return type depends on properties, so the override is reported as incompatible.
-    # edge_ids has no default in the overloads, because get raises if it is None.
-    # A bare "type: ignore" is used because it's honored by both ty and pyright.
+    # edge_ids is renamed to document that only edge ids are accepted (no default in the
+    # overloads, to discourage calling get without them), and the return type depends on
+    # properties: the override is incompatible, a bare "type: ignore" works for ty and pyright.
     def get(  # type: ignore
         self, edge_ids: EdgeGroup = None, properties: str | Collection[str] | None = None
     ) -> CircuitEdgeIds | Iterator[tuple[str, pd.DataFrame]]:
@@ -230,7 +229,8 @@ class Edges(
             lambda x: (x.pathway_edges(source_ids, target_ids), x.name), CircuitEdgeIds
         )
 
-        # Iterators have no len, and the truthiness of numpy arrays with 2+ items raises
+        # The truthiness of numpy arrays with 2+ items raises, and iterators have no len
+        # (not in the annotations, but still accepted at runtime for backward compatibility)
         if properties is not None and not isinstance(properties, str):
             properties = list(properties)
         if properties:

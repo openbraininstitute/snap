@@ -176,17 +176,6 @@ class TestEdgePopulation:
         npt.assert_equal(tested, np.array([0, 1, 2, 3]))
         npt.assert_equal(tested.dtype, IDS_DTYPE)
 
-    def test_edge_ids_by_filter_empty_population(self):
-        # with no edges, the properties must reach pandas as a list: a set raises a ValueError
-        empty = np.array([], dtype=IDS_DTYPE)
-        with mock.patch.object(self.test_obj, "ids", return_value=empty):
-            tested = self.test_obj._edge_ids_by_filter(
-                {Synapse.AXONAL_DELAY: (0.0, 100.0), Synapse.SOURCE_NODE_ID: 0},
-                raise_missing_prop=True,
-            )
-        npt.assert_equal(tested, empty)
-        npt.assert_equal(tested.dtype, IDS_DTYPE)
-
         assert self.test_obj.ids(0) == [0]
         assert self.test_obj.ids(np.int64(0)) == [0]
         assert self.test_obj.ids(np.uint64(0)) == [0]
@@ -214,6 +203,17 @@ class TestEdgePopulation:
         npt.assert_equal(self.test_obj.ids({"@target_node": [0, 1]}), [0, 1, 2, 3])
         npt.assert_equal(self.test_obj.ids({"@target_node": (0, 1)}), [0, 1, 2, 3])
         npt.assert_equal(self.test_obj.ids({"@target_node": map(int, [0, 1])}), [0, 1, 2, 3])
+
+    def test_edge_ids_by_filter_empty_population(self):
+        # with no edges, the properties must reach pandas as a list: a set raises a ValueError
+        empty = np.array([], dtype=IDS_DTYPE)
+        with mock.patch.object(self.test_obj, "ids", return_value=empty):
+            tested = self.test_obj._edge_ids_by_filter(
+                {Synapse.AXONAL_DELAY: (0.0, 100.0), Synapse.SOURCE_NODE_ID: 0},
+                raise_missing_prop=True,
+            )
+        npt.assert_equal(tested, empty)
+        npt.assert_equal(tested.dtype, IDS_DTYPE)
 
     def test_get_1(self):
         properties = [
@@ -542,7 +542,7 @@ class TestEdgePopulation:
         npt.assert_equal(tested, expected)
 
     def test_pathway_edges_properties_iterator(self):
-        # iterators have no len, so they must be materialized before the emptiness test
+        # iterators are not in the annotations, but still accepted for backward compatibility
         properties = [Synapse.AXONAL_DELAY, Synapse.SOURCE_NODE_ID]
         expected = self.test_obj.pathway_edges([0, 1], [1, 2], properties)
         tested = self.test_obj.pathway_edges([0, 1], [1, 2], (p for p in properties))

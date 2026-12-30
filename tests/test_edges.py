@@ -514,7 +514,7 @@ class TestEdges:
         ) == CircuitEdgeIds.from_tuples([("default", 0), ("default2", 0)])
 
     def test_pathway_edges_properties_iterator(self):
-        # iterators have no len, so they must be materialized before the emptiness test
+        # iterators are not in the annotations, but still accepted for backward compatibility
         properties = [Synapse.AXONAL_DELAY]
         source = CircuitNodeIds.from_dict({"default": [0, 1]})
         target = CircuitNodeIds.from_dict({"default": [1, 2]})

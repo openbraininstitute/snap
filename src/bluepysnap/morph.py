@@ -128,7 +128,7 @@ class MorphHelper:
         if transform:
             T = np.eye(4)
             T[:3, :3] = self._population.orientations(node_id)  # rotations
-            T[:3, 3] = self._population.positions(node_id).values  # translations
+            T[:3, 3] = self._population.positions(node_id).to_numpy()  # translations
             transformations.transform(result, T)
 
         return result.as_immutable()

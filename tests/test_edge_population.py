@@ -204,6 +204,17 @@ class TestEdgePopulation:
         npt.assert_equal(self.test_obj.ids({"@target_node": (0, 1)}), [0, 1, 2, 3])
         npt.assert_equal(self.test_obj.ids({"@target_node": map(int, [0, 1])}), [0, 1, 2, 3])
 
+    def test_edge_ids_by_filter_empty_population(self):
+        # with no edges, the properties must reach pandas as a list: a set raises a ValueError
+        empty = np.array([], dtype=IDS_DTYPE)
+        with mock.patch.object(self.test_obj, "ids", return_value=empty):
+            tested = self.test_obj._edge_ids_by_filter(
+                {Synapse.AXONAL_DELAY: (0.0, 100.0), Synapse.SOURCE_NODE_ID: 0},
+                raise_missing_prop=True,
+            )
+        npt.assert_equal(tested, empty)
+        npt.assert_equal(tested.dtype, IDS_DTYPE)
+
     def test_get_1(self):
         properties = [
             Synapse.PRE_GID,
@@ -241,6 +252,18 @@ class TestEdgePopulation:
     def test_get_4(self):
         with pytest.raises(BluepySnapError):
             self.test_obj.get([0], "no-such-property")
+
+    def test_get_properties_set(self):
+        properties = [Synapse.AXONAL_DELAY, Synapse.SOURCE_NODE_ID]
+        expected = self.test_obj.get([0, 1], properties)
+        tested = self.test_obj.get([0, 1], set(properties))
+        pdt.assert_frame_equal(tested[properties], expected)
+        tested = self.test_obj.afferent_edges([1, 2], set(properties))
+        pdt.assert_frame_equal(tested[properties], self.test_obj.afferent_edges([1, 2], properties))
+        # with no edges, pandas doesn't accept a set as columns
+        tested = self.test_obj.get([], set(properties))
+        assert tested.empty
+        assert set(tested.columns) == set(properties)
 
     def test_get_without_properties(self):
         edge_ids = [0, 1]
@@ -610,6 +633,16 @@ class TestEdgePopulation:
             self.test_obj.iter_connections(
                 [0, 2], [1], return_edge_ids=True, return_edge_count=True
             )
+
+    def test_iter_connections_types(self):
+        # python ints as in the annotations, not numpy scalars
+        for direction in ([0, 2], None), (None, [1]):
+            for source, target, count in self.test_obj.iter_connections(
+                *direction, return_edge_count=True
+            ):
+                assert type(source.id) is int
+                assert type(target.id) is int
+                assert type(count) is int
 
     def test_iter_connection_unique(self):
         with copy_test_data() as (config_dir, config_path):

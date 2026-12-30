@@ -19,7 +19,7 @@
 
 import builtins
 import inspect
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sized
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sized
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal, overload
 
@@ -42,7 +42,6 @@ from bluepysnap.typing import (
     EdgeGroup,
     IdsArray,
     NodeGroup,
-    PropertyList,
 )
 
 if TYPE_CHECKING:
@@ -217,6 +216,8 @@ class EdgePopulation:
             return edge_ids
 
         if utils.is_iterable(properties):
+            # pandas doesn't accept a set as columns
+            properties = list(properties)
             if len(edge_ids) == 0:
                 result = pd.DataFrame(columns=properties)
             else:
@@ -259,7 +260,7 @@ class EdgePopulation:
         ids = self.ids(None)
         chunk_size = int(1e8)
         for chunk in np.array_split(ids, 1 + len(ids) // chunk_size):
-            data = self.get(chunk, list(properties - unknown_props))
+            data = self.get(chunk, properties - unknown_props)
             res.extend(chunk[query.resolve_ids(data, self.name, self.type, queries)])
         return np.array(res, dtype=IDS_DTYPE)
 
@@ -327,8 +328,8 @@ class EdgePopulation:
     @overload
     def get(self, edge_ids: EdgeGroup, properties: str) -> pd.Series: ...
     @overload
-    def get(self, edge_ids: EdgeGroup, properties: PropertyList) -> pd.DataFrame: ...
-    def get(self, edge_ids: EdgeGroup, properties: str | PropertyList | None = None) -> Any:
+    def get(self, edge_ids: EdgeGroup, properties: Collection[str]) -> pd.DataFrame: ...
+    def get(self, edge_ids: EdgeGroup, properties: str | Collection[str] | None = None) -> Any:
         """Edge properties as pandas DataFrame.
 
         Args:
@@ -434,17 +435,17 @@ class EdgePopulation:
     ) -> pd.Series: ...
     @overload
     def pathway_edges(
-        self, source: NodeGroup, target: NodeGroup, properties: PropertyList
+        self, source: NodeGroup, target: NodeGroup, properties: Collection[str]
     ) -> pd.DataFrame: ...
     @overload
     def pathway_edges(
-        self, source: NodeGroup = None, target: NodeGroup = None, *, properties: PropertyList
+        self, source: NodeGroup = None, target: NodeGroup = None, *, properties: Collection[str]
     ) -> pd.DataFrame: ...
     def pathway_edges(
         self,
         source: NodeGroup = None,
         target: NodeGroup = None,
-        properties: str | PropertyList | None = None,
+        properties: str | Collection[str] | None = None,
     ) -> Any:
         """Get edges corresponding to ``source`` -> ``target`` connections.
 
@@ -461,7 +462,7 @@ class EdgePopulation:
         return self._pathway_edges(source, target, properties)
 
     def _pathway_edges(
-        self, source: NodeGroup, target: NodeGroup, properties: str | PropertyList | None
+        self, source: NodeGroup, target: NodeGroup, properties: str | Collection[str] | None
     ) -> Any:
         """Implementation of pathway_edges, without the overloads.
 
@@ -490,9 +491,9 @@ class EdgePopulation:
     @overload
     def afferent_edges(self, node_id: NodeGroup, properties: str) -> pd.Series: ...
     @overload
-    def afferent_edges(self, node_id: NodeGroup, properties: PropertyList) -> pd.DataFrame: ...
+    def afferent_edges(self, node_id: NodeGroup, properties: Collection[str]) -> pd.DataFrame: ...
     def afferent_edges(
-        self, node_id: NodeGroup, properties: str | PropertyList | None = None
+        self, node_id: NodeGroup, properties: str | Collection[str] | None = None
     ) -> Any:
         """Get afferent edges for given ``node_id``.
 
@@ -503,7 +504,7 @@ class EdgePopulation:
         Returns:
             - A pandas Series indexed by edge ID if ``properties`` is a string.
             - A pandas DataFrame indexed by edge ID if ``properties`` is a list.
-            - A numpy array of edge IDs, if ``properties`` is None.
+            - A numpy array of edge IDs, if ``properties`` is None or empty.
         """
         return self._pathway_edges(source=None, target=node_id, properties=properties)
 
@@ -512,9 +513,9 @@ class EdgePopulation:
     @overload
     def efferent_edges(self, node_id: NodeGroup, properties: str) -> pd.Series: ...
     @overload
-    def efferent_edges(self, node_id: NodeGroup, properties: PropertyList) -> pd.DataFrame: ...
+    def efferent_edges(self, node_id: NodeGroup, properties: Collection[str]) -> pd.DataFrame: ...
     def efferent_edges(
-        self, node_id: NodeGroup, properties: str | PropertyList | None = None
+        self, node_id: NodeGroup, properties: str | Collection[str] | None = None
     ) -> Any:
         """Get efferent edges for given ``node_id``.
 
@@ -523,7 +524,7 @@ class EdgePopulation:
             properties: None / edge property name / list of edge property names
 
         Returns:
-            - A numpy array of edge IDs, if ``properties`` is None;
+            - A numpy array of edge IDs, if ``properties`` is None or empty;
             - Pandas Series indexed by edge IDs if ``properties`` is string;
             - Pandas DataFrame indexed by edge IDs if ``properties`` is list.
         """
@@ -539,13 +540,13 @@ class EdgePopulation:
     ) -> pd.Series: ...
     @overload
     def pair_edges(
-        self, source_node_id: NodeGroup, target_node_id: NodeGroup, properties: PropertyList
+        self, source_node_id: NodeGroup, target_node_id: NodeGroup, properties: Collection[str]
     ) -> pd.DataFrame: ...
     def pair_edges(
         self,
         source_node_id: NodeGroup,
         target_node_id: NodeGroup,
-        properties: str | PropertyList | None = None,
+        properties: str | Collection[str] | None = None,
     ) -> Any:
         """Get edges corresponding to ``source_node_id`` -> ``target_node_id`` connection.
 
@@ -555,7 +556,7 @@ class EdgePopulation:
             properties: None / edge property name / list of edge property names
 
         Returns:
-            - A numpy array of edge IDs, if ``properties`` is None;
+            - A numpy array of edge IDs, if ``properties`` is None or empty;
             - Pandas Series indexed by edge IDs if ``properties`` is string;
             - Pandas DataFrame indexed by edge IDs if ``properties`` is list.
         """
@@ -613,7 +614,8 @@ class EdgePopulation:
 
         secondary_node_ids_used = set()
 
-        for key_node_id in primary_node_ids:
+        # tolist converts the numpy scalars to the ints in the annotations
+        for key_node_id in primary_node_ids.tolist():
             connected_node_ids = get_connected_node_ids(key_node_id, unique=False)
             # [[secondary_node_id, count], ...]
             connected_node_ids_with_count = np.stack(
@@ -629,7 +631,7 @@ class EdgePopulation:
             if shuffle:
                 np.random.shuffle(connected_node_ids_with_count)
 
-            for conn_node_id, edge_count in connected_node_ids_with_count:
+            for conn_node_id, edge_count in connected_node_ids_with_count.tolist():
                 if unique_node_ids and (conn_node_id in secondary_node_ids_used):
                     continue
                 if direction == "target":

@@ -110,7 +110,7 @@ def _validate_schema_for_dict(
     schema: dict[str, Any], dict_: dict[str, Any]
 ) -> Iterable[jsonschema.ValidationError]:
     """Run a schema validation for a dictionary."""
-    validator = jsonschema.validators.Draft202012Validator(schema)
+    validator = jsonschema.Draft202012Validator(schema)
 
     return validator.iter_errors(dict_)
 
